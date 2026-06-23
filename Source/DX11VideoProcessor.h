@@ -238,6 +238,10 @@ private:
 
 	HMONITOR m_lastFullscreenHMonitor = nullptr;
 
+	// BT.2020 AVI InfoFrame override (opt-in, fullscreen BT.2020 sources)
+	bool m_bBT2020Applied = false;
+	std::wstring m_bt2020Device;
+
 	D3DCOLOR m_dwStatsTextColor = D3DCOLOR_XRGB(255, 255, 255);
 
 	// SubPic
@@ -292,6 +296,7 @@ private:
 	}
 
 	bool HandleHDRToggle();
+	void HandleBT2020Toggle();
 	bool ToggleHDR(const DisplayConfig_t& displayConfig, const bool bEnableAdvancedColor);
 
 public:

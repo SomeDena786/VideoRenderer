@@ -29,6 +29,7 @@
 #include "VideoRenderer.h"
 #include "../Include/Version.h"
 #include "DX11VideoProcessor.h"
+#include "NvInfoFrame.h"
 #include "../Include/ID3DVideoMemoryConfiguration.h"
 #include "Shaders.h"
 #include "Utils/CPUInfo.h"
@@ -405,6 +406,7 @@ CDX11VideoProcessor::CDX11VideoProcessor(CMpcVideoRenderer* pFilter, const Setti
 	m_iHdrLocalToneMappingType = config.iHdrLocalToneMappingType;
 	m_iHdrDisplayMaxNits   = config.iHdrDisplayMaxNits;
 	m_iHdrToggleDisplay    = config.iHdrToggleDisplay;
+	m_iBT2020Fullscreen    = config.iBT2020Fullscreen;
 	m_iHdrOsdBrightness    = config.iHdrOsdBrightness;
 	m_bConvertToSdr        = config.bConvertToSdr;
 	m_iSDRDisplayNits      = config.iSDRDisplayNits;
@@ -452,6 +454,11 @@ CDX11VideoProcessor::CDX11VideoProcessor(CMpcVideoRenderer* pFilter, const Setti
 
 CDX11VideoProcessor::~CDX11VideoProcessor()
 {
+	if (m_bBT2020Applied && !m_bt2020Device.empty()) {
+		NvInfoFrame_SetSRGB(m_bt2020Device.c_str());
+		m_bBT2020Applied = false;
+	}
+
 	for (const auto& [displayName, state] : m_hdrModeSavedState) {
 		DisplayConfig_t displayConfig = {};
 		if (GetDisplayConfig(displayName.c_str(), displayConfig)) {
@@ -1563,6 +1570,8 @@ HRESULT CDX11VideoProcessor::InitSwapChain(bool bWindowChanged)
 		}
 	}
 
+	HandleBT2020Toggle();
+
 	return hr;
 }
 
@@ -1670,6 +1679,40 @@ bool CDX11VideoProcessor::HandleHDRToggle()
 	m_bHdrDisplaySwitching = false;
 
 	return bRet;
+}
+
+void CDX11VideoProcessor::HandleBT2020Toggle()
+{
+	// Opt-in feature: when enabled, override the HDMI AVI InfoFrame colorimetry to
+	// BT.2020 for BT.2020 SDR sources while fullscreen, so a TV whose colour space
+	// is set to "Auto" switches to its BT.2020 picture mode. Restored to sRGB
+	// otherwise. Changes signalling only (no pixel conversion), NVIDIA + HDMI only.
+	const bool bSrcBT2020   = (m_srcExFmt.VideoPrimaries == MFVideoPrimaries_BT2020);
+	const bool bHdrToDisplay = m_bHdrPassthroughSupport
+		&& (m_bHdrPassthrough || m_bHdrLocalToneMapping) && SourceIsHDR();
+
+	const bool bWant = m_iBT2020Fullscreen
+		&& (m_bExclusiveScreen || m_bFullScreen)
+		&& bSrcBT2020
+		&& !bHdrToDisplay; // HDR passthrough already drives BT.2020 to the display
+
+	if (bWant) {
+		MONITORINFOEXW mi = { sizeof(mi) };
+		GetMonitorInfoW(m_lastFullscreenHMonitor ? m_lastFullscreenHMonitor
+		                                         : MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTOPRIMARY),
+		                (MONITORINFO*)&mi);
+		if (NvInfoFrame_SetBT2020(mi.szDevice)) {
+			m_bBT2020Applied = true;
+			m_bt2020Device = mi.szDevice;
+			DLog(L"CDX11VideoProcessor::HandleBT2020Toggle() : BT.2020 InfoFrame set on '{}'", mi.szDevice);
+		}
+	}
+	else if (m_bBT2020Applied) {
+		NvInfoFrame_SetSRGB(m_bt2020Device.c_str());
+		DLog(L"CDX11VideoProcessor::HandleBT2020Toggle() : restored sRGB InfoFrame on '{}'", m_bt2020Device);
+		m_bBT2020Applied = false;
+		m_bt2020Device.clear();
+	}
 }
 
 bool CDX11VideoProcessor::ToggleHDR(const DisplayConfig_t& displayConfig, const bool bEnableAdvancedColor)
@@ -3921,6 +3964,11 @@ void CDX11VideoProcessor::Configure(const Settings_t& config)
 			changeHDR = true;
 		}
 		m_iHdrToggleDisplay = config.iHdrToggleDisplay;
+	}
+
+	if (config.iBT2020Fullscreen != m_iBT2020Fullscreen) {
+		m_iBT2020Fullscreen = config.iBT2020Fullscreen;
+		HandleBT2020Toggle(); // apply or restore immediately on setting change
 	}
 
 	if (config.bConvertToSdr != m_bConvertToSdr) {

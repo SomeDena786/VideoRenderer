@@ -72,6 +72,7 @@
     <ClCompile Include="dllmain.cpp" />
     <ClCompile Include="DX11Helper.cpp" />
     <ClCompile Include="DX11VideoProcessor.cpp" />
+    <ClCompile Include="NvInfoFrame.cpp" />
     <ClCompile Include="DX9Helper.cpp" />
     <ClCompile Include="DX9VideoProcessor.cpp" />
     <ClCompile Include="DXVA2VP.cpp" />
@@ -109,6 +110,7 @@
     <ClInclude Include="DisplayConfig.h" />
     <ClInclude Include="DX11Helper.h" />
     <ClInclude Include="DX11VideoProcessor.h" />
+    <ClInclude Include="NvInfoFrame.h" />
     <ClInclude Include="DX9Helper.h" />
     <ClInclude Include="DX9VideoProcessor.h" />
     <ClInclude Include="DXVA2VP.h" />
@@ -153,6 +155,20 @@
     <None Include="res\dither32x32float16.bin" />
     <None Include="res\MpcVideoRenderer.rc2" />
   </ItemGroup>
+  <!-- NVIDIA NVAPI SDK (for the HDMI AVI InfoFrame BT.2020 override in NvInfoFrame.cpp). -->
+  <!-- Default location: external\nvapi\  (nvapi.h at the root, nvapi64.lib in amd64\). -->
+  <!-- Override by setting the NvApiDir property/env var to your NVAPI SDK path.        -->
+  <PropertyGroup>
+    <NvApiDir Condition="'$(NvApiDir)'==''">$(ProjectDir)..\external\nvapi\</NvApiDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(NvApiDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(NvApiDir)amd64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

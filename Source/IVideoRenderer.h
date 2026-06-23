@@ -126,6 +126,7 @@ struct Settings_t {
 	bool bHdrPreferDoVi;
 	bool bHdrPassthrough;
 	int  iHdrToggleDisplay;
+	int  iBT2020Fullscreen;
 	int  iHdrOsdBrightness;
 	bool bConvertToSdr;
 	int  iSDRDisplayNits;
@@ -179,6 +180,7 @@ struct Settings_t {
 			iHdrDisplayMaxNits          = 1000;
 		}
 		iHdrToggleDisplay               = HDRTD_Disabled;
+		iBT2020Fullscreen               = 0;
 		bConvertToSdr                   = true;
 		iHdrOsdBrightness               = 0;
 		iSDRDisplayNits                 = SDR_NITS_DEF;

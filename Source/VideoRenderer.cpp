@@ -64,6 +64,7 @@
 #define OPT_HdrLocaLToneMappingType        L"HdrLocalToneMappingType"
 #define OPT_HdrDisplayNits                 L"HdrDisplayNits"
 #define OPT_HdrToggleDisplay               L"HdrToggleDisplay"
+#define OPT_BT2020Fullscreen               L"BT2020Fullscreen"
 #define OPT_HdrOsdBrightness               L"HdrOsdBrightness"
 #define OPT_ConvertToSdr                   L"ConvertToSdr"
 #define OPT_UseD3DFullscreen               L"UseD3DFullscreen"
@@ -262,6 +263,9 @@ CMpcVideoRenderer::CMpcVideoRenderer(LPUNKNOWN pUnk, HRESULT* phr)
 		}
 		if (ERROR_SUCCESS == key.QueryDWORDValue(OPT_HdrToggleDisplay, dw)) {
 			m_Sets.iHdrToggleDisplay = discard<int>(dw, HDRTD_On, HDRTD_Disabled, HDRTD_OnOff);
+		}
+		if (ERROR_SUCCESS == key.QueryDWORDValue(OPT_BT2020Fullscreen, dw)) {
+			m_Sets.iBT2020Fullscreen = discard<int>(dw, 0, 0, 1);
 		}
 		if (ERROR_SUCCESS == key.QueryDWORDValue(OPT_HdrOsdBrightness, dw)) {
 			m_Sets.iHdrOsdBrightness = discard<int>(dw, 0, 0, 2);
@@ -1306,6 +1310,7 @@ STDMETHODIMP CMpcVideoRenderer::SaveSettings()
 		key.SetDWORDValue(OPT_HdrLocaLToneMappingType, m_Sets.iHdrLocalToneMappingType);
 		key.SetDWORDValue(OPT_HdrDisplayNits,      m_Sets.iHdrDisplayMaxNits);
 		key.SetDWORDValue(OPT_HdrToggleDisplay,    m_Sets.iHdrToggleDisplay);
+		key.SetDWORDValue(OPT_BT2020Fullscreen,    m_Sets.iBT2020Fullscreen);
 		key.SetDWORDValue(OPT_HdrOsdBrightness,    m_Sets.iHdrOsdBrightness);
 		key.SetDWORDValue(OPT_ConvertToSdr,        m_Sets.bConvertToSdr);
 		key.SetDWORDValue(OPT_DisplayNits,         m_Sets.iSDRDisplayNits);

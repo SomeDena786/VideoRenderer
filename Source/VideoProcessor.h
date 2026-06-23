@@ -68,6 +68,7 @@ protected:
 	int  m_iHdrLocalToneMappingType        = 0;
 	int  m_iHdrDisplayMaxNits              = 1000;
 	int  m_iHdrToggleDisplay               = HDRTD_Disabled;
+	int  m_iBT2020Fullscreen               = 0;
 	int  m_iHdrOsdBrightness               = 0;
 	bool m_bConvertToSdr                   = true;
 	int  m_iSDRDisplayNits                 = SDR_NITS_DEF;
