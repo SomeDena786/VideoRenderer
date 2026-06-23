@@ -28,14 +28,28 @@ Only signalling/metadata is changed (no pixel conversion). NVIDIA + HDMI only.
    git submodule update --init --recursive
    ```
    or run `update_submodules.cmd`.
-3. **NVIDIA NVAPI SDK** (R565 or newer) — free from
-   <https://developer.nvidia.com/nvapi>. Extract it to **`external/nvapi/`** so that:
-   - `external/nvapi/nvapi.h`
-   - `external/nvapi/amd64/nvapi64.lib`
-   (Or set the MSBuild property/env var `NvApiDir` to your SDK path. The x64
-   build links `nvapi64.lib` via `#pragma comment(lib, ...)`.)
+3. **NVIDIA NVAPI SDK** — clone NVIDIA's official open-source SDK straight into
+   `external/nvapi/` (no developer login / EULA needed):
+   ```
+   git clone --depth 1 https://github.com/NVIDIA/nvapi external/nvapi
+   ```
+   It provides `external/nvapi/nvapi.h` and `external/nvapi/amd64/nvapi64.lib`,
+   exactly what the project expects (`NvApiDir = external/nvapi/`). Override with
+   the `NvApiDir` MSBuild property/env var to use an SDK elsewhere.
 
 Then build `MpcVideoRenderer.sln` (x64) or run `build_mpcvr.cmd`.
+
+### Build-compatibility fixes already in this fork
+
+Verified to build clean on VS 18 (toolset v180) → `_bin/Filter_x64/MpcVideoRenderer64.ax`.
+
+- **`Shaders/Shaders.vcxproj`** — shader `PostBuildEvent` now calls
+  `"$(ProjectDir)compile_shaders.cmd"` (full path); newer VS runs the post-build
+  step from a different working directory, so the bare name failed with `9009`.
+- **`Source/MpcVideoRenderer.vcxproj`** — `UseOfMfc` `Static` → `false`. The code
+  uses no MFC (only ATL + Win32 + the DirectShow base classes), so this removes the
+  need for the VS "C++ MFC" component. Revert to `Static` for upstream parity if you
+  have MFC installed.
 
 > The default upstream build is x64. `NvInfoFrame.cpp` links `nvapi64.lib`; for a
 > Win32 build, link `nvapi.lib` from the SDK's `x86/` folder instead.
